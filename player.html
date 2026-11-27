@@ -32,6 +32,43 @@
         window.EJS_DEBUG_XX = false;
         window.EJS_player = '#game';
 
+        // 键盘拦截：从用户点击 Start Game 按钮那一刻开始生效，阻止外界页面滚动等默认行为
+        const gameKeys = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyX', 'KeyZ', 'ShiftLeft', 'ShiftRight', 'Enter'];
+        const blockDefault = (e) => {
+            if (gameKeys.includes(e.code)) e.preventDefault();
+        };
+        let keysBlocked = false;
+        const startBlockingKeys = () => {
+            if (keysBlocked) return;
+            keysBlocked = true;
+            document.addEventListener('keydown', blockDefault);
+            document.addEventListener('keyup', blockDefault);
+        };
+        // 开始按钮由模拟器动态生成，用文档级事件委派捕获点击
+        document.addEventListener('click', (e) => {
+            if (e.target.closest && e.target.closest('.ejs_start_button')) startBlockingKeys();
+        }, true);
+
+        const fixCanvasBuffer = () => {
+            const c = document.querySelector('canvas.ejs_canvas');
+            if (!c) return;
+            window.dispatchEvent(new Event('resize'));
+            setTimeout(() => {
+                if (c.width < 600) {
+                    const r = c.getBoundingClientRect();
+                    c.width = Math.round(r.width);
+                    c.height = Math.round(r.height);
+                }
+            }, 500);
+        };
+        setTimeout(fixCanvasBuffer, 1000);
+        setTimeout(fixCanvasBuffer, 3000);
+        window.addEventListener('resize', () => setTimeout(fixCanvasBuffer, 300));
+
+        // 游戏真正启动时再补跑一次画布修复（此时 canvas 一定已存在）
+        window.EJS_onGameStart = () => fixCanvasBuffer();
+        // ===== 前移优先执行结束 =====
+
         // 强行开启 EmulatorJS 全局锐化
         window.EJS_scale = 1;
         window.EJS_sharp = true;
@@ -278,32 +315,6 @@
             ]);
         }
         // ========== shader 加载器结束 ==========
-
-        window.EJS_onGameStart = () => {
-            // 游戏开始后：键盘按键仅作用于当前页面模拟器，阻止外界页面滚动等默认行为
-            const gameKeys = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyX', 'KeyZ', 'ShiftLeft', 'ShiftRight', 'Enter'];
-            const blockDefault = (e) => {
-                if (gameKeys.includes(e.code)) e.preventDefault();
-            };
-            document.addEventListener('keydown', blockDefault);
-            document.addEventListener('keyup', blockDefault);
-
-            const fixCanvasBuffer = () => {
-                const c = document.querySelector('canvas.ejs_canvas');
-                if (!c) return;
-                window.dispatchEvent(new Event('resize'));
-                setTimeout(() => {
-                    if (c.width < 600) {
-                        const r = c.getBoundingClientRect();
-                        c.width = Math.round(r.width);
-                        c.height = Math.round(r.height);
-                    }
-                }, 500);
-            };
-            setTimeout(fixCanvasBuffer, 1000);
-            setTimeout(fixCanvasBuffer, 3000);
-            window.addEventListener('resize', () => setTimeout(fixCanvasBuffer, 300));
-        };
     </script>
     <script>
         // 先完成 shader 注册，再加载模拟器（保证 loader.js 读取到 EJS_shaders）
@@ -313,6 +324,5 @@
             document.body.appendChild(s);
         });
     </script>
-    <script src="./ems/data/loader.js"></script>
 </body>
 </html>
