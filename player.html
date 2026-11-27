@@ -87,7 +87,7 @@
             "rewindEnabled": "enabled",
             "cheatsEnabled": false,
             "videoScale": 3,
-            "videoSmooth": false,        // 【修改】关闭全局画面平滑
+            "videoSmooth": false,
             "videoFilter": "none",
             "internalResolution": 1,
             "initialMemorySize": 256,
@@ -280,6 +280,14 @@
         // ========== shader 加载器结束 ==========
 
         window.EJS_onGameStart = () => {
+            // 游戏开始后：键盘按键仅作用于当前页面模拟器，阻止外界页面滚动等默认行为
+            const gameKeys = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyX', 'KeyZ', 'ShiftLeft', 'ShiftRight', 'Enter'];
+            const blockDefault = (e) => {
+                if (gameKeys.includes(e.code)) e.preventDefault();
+            };
+            document.addEventListener('keydown', blockDefault);
+            document.addEventListener('keyup', blockDefault);
+
             const fixCanvasBuffer = () => {
                 const c = document.querySelector('canvas.ejs_canvas');
                 if (!c) return;
